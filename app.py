@@ -590,6 +590,7 @@ with tab5:
         # Prepare Data for linear regression using scikit-learn
         df_reg = df_filtered.copy()
         df_reg['Discount_Numeric'] = df_reg['Discount Applied'].apply(lambda x: 1 if x == 'Yes' else 0)
+        df_reg = df_reg.dropna(subset=['Discount_Numeric', 'Purchase Amount (USD)'])
         
         X = df_reg[['Discount_Numeric']]
         y = df_reg['Purchase Amount (USD)']
