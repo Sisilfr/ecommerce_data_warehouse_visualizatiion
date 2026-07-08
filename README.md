@@ -5,6 +5,12 @@ Dashboard interactive berbasis **Streamlit** ini dirancang khusus untuk **Divisi
 
 ---
 
+## 📷 Preview Dashboard
+
+![Dashboard Preview](data/streamlit.jpg)
+
+---
+
 ## 🚀 Fitur Utama Dashboard (5 Tab)
 
 1. **📈 Executive Overview**:
@@ -54,7 +60,7 @@ uas-shopping-dashboard/
 
 1. **Clone repositori** ini atau buka folder project di VSCode:
    ```bash
-   cd "C:\Users\User\Documents\Cakrawala University\Semester 4\big data analytics\uas-shopping-dashboard"
+   cd "path/to/your/uas-shopping-dashboard"
    ```
 
 2. **Membuat virtual environment (menggunakan `uv`)**:
