@@ -1,0 +1,55 @@
+location;valuename
+Alabama       ;10003
+Alaska        ;10006
+Arizona       ;10012
+Arkansas      ;10017
+California    ;10020
+Chicago       ;10021
+Colorado      ;10024
+Connecticut   ;10026
+Delaware      ;10028
+Florida       ;10030
+Georgia       ;10032
+Hawaii        ;10034
+Houston       ;10036
+Idaho         ;10037
+Illinois      ;10038
+Indiana       ;10039
+Iowa          ;10040
+Kansas        ;10041
+Kentucky      ;10042
+Los Angeles   ;10043
+Louisiana     ;10044
+Maine         ;10045
+Maryland      ;10046
+Massachusetts ;10047
+Michigan      ;10048
+Minnesota     ;10049
+Mississippi   ;10050
+Missouri      ;10051
+Montana       ;10052
+Nebraska      ;10053
+Nevada        ;10054
+New Hampshire ;10055
+New Jersey    ;10056
+New Mexico    ;10057
+New York      ;10058
+North Carolina;10059
+North Dakota  ;10060
+Ohio          ;10061
+Oklahoma      ;10062
+Oregon        ;10063
+Pennsylvania  ;10064
+Phoenix       ;10065
+Rhode Island  ;10066
+South Carolina;10067
+South Dakota  ;10068
+Tennessee     ;10069
+Texas         ;10070
+Utah          ;10071
+Vermont       ;10072
+Virginia      ;10073
+Washington    ;10074
+West Virginia ;10075
+Wisconsin     ;10076
+Wyoming       ;10077

@@ -1,0 +1,13 @@
+shipping_type;discount_applied;valuename
+2-Day Shipping;No ;10007
+2-Day Shipping;Yes;10013
+Express       ;No ;10018
+Express       ;Yes;10019
+Free Shipping ;No ;10022
+Free Shipping ;Yes;10023
+Next Day Air  ;No ;10025
+Next Day Air  ;Yes;10027
+Standard      ;No ;10029
+Standard      ;Yes;10031
+Store Pickup  ;No ;10033
+Store Pickup  ;Yes;10035

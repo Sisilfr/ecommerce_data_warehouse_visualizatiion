@@ -1,0 +1,7 @@
+payment_method;valuename
+Bank Transf;10005
+Cash       ;10009
+Credit Card;10011
+Debit Card ;10014
+PayPal     ;10015
+Venmo      ;10016

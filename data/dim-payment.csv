@@ -1,0 +1,7 @@
+"payment_method;valuename"
+"Bank Transf;5003"
+"Cash       ;5004"
+"Credit Card;5005"
+"Debit Card ;5006"
+"PayPal     ;5007"
+"Venmo      ;5008"
