@@ -11,6 +11,11 @@ Dashboard interactive berbasis **Streamlit** ini dirancang khusus untuk **Divisi
 
 ---
 
+## Link Streamlit : 
+```bash
+https://customerbehaviorwarehouse.streamlit.app/
+```
+
 ## 🚀 Fitur Utama Dashboard (5 Tab)
 
 1. **📈 Executive Overview**:
