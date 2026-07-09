@@ -5,6 +5,12 @@ import plotly.express as px
 import plotly.graph_objects as go
 from sklearn.linear_model import LinearRegression
 
+import importlib
+import utils.data_loader
+import utils.insights
+importlib.reload(utils.data_loader)
+importlib.reload(utils.insights)
+
 from utils.data_loader import load_data
 from utils.insights import (
     calculate_churn_risk,
