@@ -15,6 +15,10 @@ def load_data(file_path="data/customer_shopping_behavior.csv"):
     for col in df.select_dtypes(include='object').columns:
         df[col] = df[col].astype(str).str.strip()
         
+    # Normalize Season names (Autumn -> Fall)
+    if 'Season' in df.columns:
+        df['Season'] = df['Season'].replace({'Autumn': 'Fall'})
+        
     # Convert numeric columns explicitly to numeric types first
     numeric_cols = ['Age', 'Purchase Amount (USD)', 'Review Rating', 'Previous Purchases']
     for col in numeric_cols:

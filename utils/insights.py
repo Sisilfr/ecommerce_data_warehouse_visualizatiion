@@ -209,3 +209,191 @@ def generate_summary_insights(df):
             insights.append({'finding': finding, 'recommendation': recommendation})
 
     return insights
+
+def add_sample_size_warning(df, groupby_cols, min_n=30):
+    """Return list of (group_tuple, n) where n < min_n, untuk ditampilkan sebagai caption warning."""
+    if df.empty:
+        return pd.DataFrame()
+    counts = df.groupby(groupby_cols).size().reset_index(name='n')
+    low_n = counts[counts['n'] < min_n]
+    return low_n
+
+def get_sample_size_warning_text(df, groupby_cols, min_n=30):
+    low_n = add_sample_size_warning(df, groupby_cols, min_n)
+    if low_n.empty:
+        return None
+    items = []
+    for _, row in low_n.iterrows():
+        label = "–".join([str(row[col]) for col in groupby_cols])
+        items.append(f"{label} (n={row['n']})")
+    return f"⚠️ Kombinasi berikut memiliki sampel kecil (n<{min_n}) dan rentan bias: {', '.join(items)}. Interpretasikan dengan hati-hati."
+
+def check_discount_direction_conflict(df):
+    """
+    Deteksi otomatis kategori mana yang diskonnya menurunkan AOV vs menaikkan,
+    dan generate warning dalam Bahasa Indonesia jika ada kategori dengan efek negatif.
+    """
+    roi = calculate_discount_roi(df)
+    if roi.empty:
+        return "Data ROI diskon tidak tersedia."
+    
+    negatives = roi[roi['AOV Uplift ($)'] < 0]
+    positives = roi[roi['AOV Uplift ($)'] > 0]
+    
+    text_parts = []
+    if not positives.empty:
+        pos_cats = ", ".join([f"**{row['Category']}** (+{row['AOV Uplift (%)']:.1f}%)" for _, row in positives.iterrows()])
+        text_parts.append(f"Kategori dengan **peningkatan** AOV saat diberi diskon: {pos_cats}.")
+        
+    if not negatives.empty:
+        neg_cats = ", ".join([f"**{row['Category']}** ({row['AOV Uplift (%)']:.1f}%)" for _, row in negatives.iterrows()])
+        text_parts.append(f"⚠️ **PERINGATAN:** Kategori berikut mengalami **penurunan** AOV saat diberi diskon (potensi margin tergerus): {neg_cats}. Disarankan untuk membatasi atau menghentikan program diskon langsung pada kategori tersebut.")
+    else:
+        text_parts.append("Tidak ada kategori yang mengalami penurunan AOV saat diberi diskon.")
+        
+    return "\n\n".join(text_parts)
+
+def check_payment_method_concentration(df):
+    """
+    Hitung % revenue dari 4 metode pembayaran teratas vs sisanya untuk highlight ketimpangan.
+    """
+    if len(df) == 0 or 'Payment Method' not in df.columns or 'Purchase Amount (USD)' not in df.columns:
+        return "Data pembayaran tidak memadai."
+        
+    pay_rev = df.groupby('Payment Method')['Purchase Amount (USD)'].sum().sort_values(ascending=False)
+    if len(pay_rev) == 0:
+        return "Data pembayaran tidak tersedia."
+        
+    total_rev = pay_rev.sum()
+    top_4_rev = pay_rev.head(4).sum()
+    pct_top_4 = (top_4_rev / total_rev) * 100
+    
+    top_4_names = ", ".join([f"{name} ({val/total_rev*100:.1f}%)" for name, val in pay_rev.head(4).items()])
+    
+    text = f"Empat metode pembayaran teratas ({top_4_names}) mendominasi **{pct_top_4:.1f}%** dari total transaksi belanja. "
+    if pct_top_4 > 80:
+        text += "Terjadi konsentrasi pembayaran yang sangat tinggi pada metode ini. Disarankan melakukan integrasi promosi eksklusif pada channel-channel tersebut."
+    else:
+        text += "Distribusi pembayaran relatif merata di berbagai metode."
+    return text
+
+def check_location_concentration(df):
+    """
+    Hitung % revenue dari top 5 lokasi vs total untuk kuantifikasi konsentrasi geografis.
+    """
+    if len(df) == 0 or 'Location' not in df.columns or 'Purchase Amount (USD)' not in df.columns:
+        return 0.0, "Data lokasi tidak tersedia."
+    loc_rev = df.groupby('Location')['Purchase Amount (USD)'].sum()
+    if loc_rev.empty:
+        return 0.0, "Data lokasi tidak tersedia."
+    
+    total_rev = loc_rev.sum()
+    top_5 = loc_rev.nlargest(5)
+    top_5_rev = top_5.sum()
+    pct = (top_5_rev / total_rev) * 100
+    
+    top_5_names = ", ".join([f"{name} (${val:,.0f})" for name, val in top_5.items()])
+    text = f"Top 5 wilayah kontributor tertinggi ({top_5_names}) menguasai **{pct:.1f}%** dari keseluruhan penjualan. Strategi pemasaran lokal sebaiknya dipusatkan di wilayah-wilayah kunci ini."
+    return pct, text
+
+def generate_cross_division_summary(df):
+    """
+    Menghasilkan 1 kalimat insight teratas per divisi (Bahasa Indonesia) untuk tab Executive Summary.
+    Returns a list of dicts: [{'division': str, 'one_liner': str}]
+    """
+    summary = []
+    if len(df) == 0:
+        return summary
+        
+    # 1. Marketing & Segmentasi
+    loc_rev = df.groupby('Location')['Purchase Amount (USD)'].sum()
+    top_loc = loc_rev.idxmax() if not loc_rev.empty else "N/A"
+    sub_rate = (len(df[df['Subscription Status'] == 'Yes']) / len(df)) * 100 if len(df) > 0 else 0
+    summary.append({
+        "division": "📣 Marketing & Segmentasi",
+        "one_liner": f"Pangsa pasar utama terkonsentrasi di wilayah **{top_loc}** dengan tingkat program berlangganan (Subscription Rate) sebesar **{sub_rate:.1f}%**."
+    })
+    
+    # 2. Sales Performance
+    item_counts = df.groupby('Item Purchased').size()
+    top_item = item_counts.idxmax() if not item_counts.empty else "N/A"
+    elec_df = df[df['Category'] == 'Electronics']
+    if len(elec_df) > 0:
+        elec_aov = elec_df['Purchase Amount (USD)'].mean()
+        sales_line = f"Transaksi terlaris adalah produk **{top_item}**. Kategori **Electronics** bertindak sebagai pendorong margin dengan AOV tertinggi (**${elec_aov:.2f}**)."
+    else:
+        sales_line = f"Transaksi terlaris adalah produk **{top_item}**."
+    summary.append({
+        "division": "💼 Sales Performance",
+        "one_liner": sales_line
+    })
+    
+    # 3. Inventory Planning
+    cat_counts = df['Category'].value_counts()
+    if not cat_counts.empty:
+        top_cat = cat_counts.idxmax()
+        inv_line = f"Kategori **{top_cat}** memiliki kecepatan perputaran (velocity) stok tertinggi. Perlu pengawasan ketat agar tidak kehabisan stok (stockout)."
+    else:
+        inv_line = "Data inventaris tidak tersedia."
+    summary.append({
+        "division": "📦 Inventory Planning",
+        "one_liner": inv_line
+    })
+    
+    # 4. Customer Service & Retensi
+    df_risk = calculate_churn_risk(df)
+    high_risk_count = len(df_risk[df_risk['risk_tier'] == 'High Risk'])
+    high_risk_pct = (high_risk_count / len(df_risk)) * 100 if len(df_risk) > 0 else 0
+    summary.append({
+        "division": "🎧 Customer Service & Retensi",
+        "one_liner": f"Sebanyak **{high_risk_pct:.1f}%** pelanggan memiliki risiko churn tinggi (*High Risk*). Evaluasi layanan pengiriman/SLA mendesak dilakukan."
+    })
+    
+    # 5. Management Strategic View
+    roi_df = calculate_discount_roi(df)
+    if not roi_df.empty:
+        best_cat_row = roi_df.loc[roi_df['AOV Uplift (%)'].idxmax()]
+        worst_cat_row = roi_df.loc[roi_df['AOV Uplift (%)'].idxmin()]
+        mgmt_line = f"Promosi diskon paling efektif meningkatkan AOV di kategori **{best_cat_row['Category']}** (+{best_cat_row['AOV Uplift (%)']:.1f}%), namun merugikan di kategori **{worst_cat_row['Category']}** ({worst_cat_row['AOV Uplift (%)']:.1f}%)."
+    else:
+        mgmt_line = "Optimasi promosi diskon memerlukan evaluasi data lebih lanjut."
+    summary.append({
+        "division": "🧭 Management Strategic View",
+        "one_liner": mgmt_line
+    })
+    
+    return summary
+
+def check_subscription_effectiveness(df):
+    """
+    Bandingkan frekuensi belanja antara subscriber dan non-subscriber.
+    """
+    if len(df) == 0 or 'Subscription Status' not in df.columns or 'Frequency of Purchases' not in df.columns:
+        return "Data subscription tidak memadai."
+    
+    sub_yes = df[df['Subscription Status'] == 'Yes']
+    sub_no = df[df['Subscription Status'] == 'No']
+    
+    # High frequency: 'Weekly', 'Bi-Weekly', 'Monthly'
+    high_freq = ['Weekly', 'Bi-Weekly', 'Monthly']
+    
+    n_yes = len(sub_yes)
+    n_no = len(sub_no)
+    
+    if n_yes == 0 or n_no == 0:
+        return "Data pembanding subscriber/non-subscriber tidak lengkap."
+        
+    yes_high = sub_yes['Frequency of Purchases'].isin(high_freq).sum()
+    no_high = sub_no['Frequency of Purchases'].isin(high_freq).sum()
+    
+    pct_yes_high = (yes_high / n_yes) * 100
+    pct_no_high = (no_high / n_no) * 100
+    
+    diff = pct_yes_high - pct_no_high
+    
+    text = f"Proporsi belanja berkala tinggi (Weekly/Bi-Weekly/Monthly) untuk Subscriber: **{pct_yes_high:.1f}%** vs Non-Subscriber: **{pct_no_high:.1f}%**. "
+    if diff < 0:
+        text += "⚠️ **Sinyal Kritis:** Non-subscriber memiliki frekuensi belanja berkala tinggi yang lebih besar dibandingkan subscriber. Program subscription saat ini belum efektif mendorong repeat purchase."
+    else:
+        text += "Program subscription berjalan cukup baik dalam mendorong repeat purchase."
+    return text
